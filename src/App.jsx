@@ -1,0 +1,256 @@
+import { useEffect, useState } from 'react'
+import { CONTACT, PHOTOS, PHOTO_ACCUEIL, SERVICES } from './config.js'
+
+const base = import.meta.env.BASE_URL
+const numero = CONTACT.whatsapp.replace(/\D/g, '')
+
+const lienWhatsApp = (message) =>
+  numero ? `https://wa.me/${numero}?text=${encodeURIComponent(message)}` : '#contact'
+
+const CLE_THEME = 'ismael-decor-theme'
+
+const externe = (url) =>
+  url.startsWith('http') ? { target: '_blank', rel: 'noreferrer' } : {}
+
+function BoutonWhatsApp({ children, message = 'Bonjour Ismaël, je souhaite un devis.', className = 'btn' }) {
+  const url = lienWhatsApp(message)
+  return <a className={className} href={url} {...externe(url)}>{children}</a>
+}
+
+function Realisations() {
+  const [filtre, setFiltre] = useState('tout')
+  const [ouverte, setOuverte] = useState(null)
+
+  useEffect(() => {
+    if (!ouverte) return undefined
+
+    const fermer = (e) => e.key === 'Escape' && setOuverte(null)
+    const overflowPrecedent = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    window.addEventListener('keydown', fermer)
+    return () => {
+      document.body.style.overflow = overflowPrecedent
+      window.removeEventListener('keydown', fermer)
+    }
+  }, [ouverte])
+
+  const visibles = SERVICES.filter((s) => filtre === 'tout' || s.id === filtre)
+  const cartes = visibles.flatMap((s) =>
+    (PHOTOS[s.id] ?? []).map((nom, index) => ({
+      cle: `${s.id}/${nom}`,
+      src: `${base}photos/${s.id}/${nom}`,
+      titre: s.titre,
+      description: `Réalisation ${index + 1} · ${s.titre}`,
+    })),
+  )
+
+  return (
+    <section id="realisations" className="section-realisations">
+      <div className="section-entete">
+        <p className="surtitre">Du travail fait avec soin</p>
+        <h2>Quelques réalisations</h2>
+        <p>Découvrez des exemples de travaux en vitrerie, plâtrerie et décoration.</p>
+      </div>
+      <div className="filtres" aria-label="Filtrer les réalisations">
+        {[{ id: 'tout', titre: 'Tout voir' }, ...SERVICES].map((s) => (
+          <button key={s.id} aria-pressed={filtre === s.id} onClick={() => setFiltre(s.id)}>
+            {s.titre}
+          </button>
+        ))}
+      </div>
+      {cartes.length ? (
+        <div className="galerie">
+          {cartes.map((c) => (
+            <button
+              key={c.cle}
+              className="photo"
+              onClick={() => setOuverte(c)}
+              aria-label={`Agrandir : ${c.description}`}
+            >
+              <img src={c.src} alt={c.description} loading="lazy" decoding="async" />
+              <span className="legende-photo">{c.titre}</span>
+            </button>
+          ))}
+        </div>
+      ) : (
+        <p className="galerie-vide">Les photos de cette catégorie seront bientôt disponibles.</p>
+      )}
+      {ouverte && (
+        <div
+          className="visionneuse"
+          role="dialog"
+          aria-modal="true"
+          aria-label={ouverte.description}
+          onClick={(e) => e.target === e.currentTarget && setOuverte(null)}
+        >
+          <button className="visionneuse-fermer" onClick={() => setOuverte(null)} autoFocus>
+            Fermer <span aria-hidden="true">×</span>
+          </button>
+          <img src={ouverte.src} alt={ouverte.description} />
+          <p>{ouverte.titre}</p>
+        </div>
+      )}
+    </section>
+  )
+}
+
+export default function App() {
+  const [theme, setTheme] = useState(() => {
+    const enregistre = localStorage.getItem(CLE_THEME)
+    if (enregistre === 'clair' || enregistre === 'sombre') return enregistre
+    return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'sombre' : 'clair'
+  })
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme
+    localStorage.setItem(CLE_THEME, theme)
+    document.querySelector('meta[name="theme-color"]')?.setAttribute(
+      'content',
+      theme === 'sombre' ? '#17211d' : '#1c3932',
+    )
+  }, [theme])
+
+  return (
+    <>
+      <header className="entete">
+        <a className="marque" href="#accueil" aria-label="Ismaël Décor, accueil">
+          <img src={`${base}icon-192.png`} alt="" />
+          <span><strong>ISMAËL</strong><small>DÉCOR</small></span>
+        </a>
+        <nav aria-label="Navigation principale">
+          <a href="#services">Services</a>
+          <a href="#realisations">Réalisations</a>
+          <a href="#contact">Contact</a>
+          <button
+            className="theme-toggle"
+            type="button"
+            aria-label={`Activer le thème ${theme === 'clair' ? 'sombre' : 'clair'}`}
+            title={`Activer le thème ${theme === 'clair' ? 'sombre' : 'clair'}`}
+            onClick={() => setTheme(theme === 'clair' ? 'sombre' : 'clair')}
+          >
+            {theme === 'clair' ? (
+              <svg aria-hidden="true" viewBox="0 0 24 24">
+                <path d="M20.2 15.4A8.5 8.5 0 0 1 8.6 3.8 8.6 8.6 0 1 0 20.2 15.4Z" />
+              </svg>
+            ) : (
+              <svg aria-hidden="true" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="4" />
+                <path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" />
+              </svg>
+            )}
+            <span>{theme === 'clair' ? 'Sombre' : 'Clair'}</span>
+          </button>
+        </nav>
+        <BoutonWhatsApp className="btn btn-entete btn-dore">Demander un devis <span aria-hidden="true">↗</span></BoutonWhatsApp>
+      </header>
+
+      <main>
+        <section id="accueil" className="accueil">
+          <div className="accueil-contenu">
+            <p className="surtitre"><span aria-hidden="true">●</span> Vitrerie · Plâtrerie · Décoration</p>
+            <h1>Donnez vie à vos projets, jusque dans les détails.</h1>
+            <p className="accueil-texte">
+              Portes, fenêtres, plafonds et décoration à Yaoundé. Un projet en tête ?
+              Parlons-en et préparons votre devis.
+            </p>
+            <div className="actions">
+              <BoutonWhatsApp className="btn btn-dore">Parler de mon projet <span aria-hidden="true">↗</span></BoutonWhatsApp>
+              <a className="btn btn-clair" href="#realisations">Voir les réalisations</a>
+            </div>
+            <p className="accueil-lieu"><span aria-hidden="true">⌖</span> Basé à Tropicana · Yaoundé et environs</p>
+          </div>
+          <div className={`accueil-visuel${PHOTO_ACCUEIL ? ' avec-photo' : ''}`}>
+            {PHOTO_ACCUEIL ? (
+              <img
+                src={`${base}${PHOTO_ACCUEIL}`}
+                alt="Réalisation d’Ismaël Décor à Yaoundé"
+                fetchPriority="high"
+              />
+            ) : (
+              <div className="photo-a-ajouter">
+                <img src={`${base}logo.webp`} alt="" />
+                <span>Une réalisation à la une</span>
+                <small>Votre photo d’accueil pourra être ajoutée ici</small>
+              </div>
+            )}
+            <div className="visuel-legende">
+              <span className="visuel-point" aria-hidden="true" />
+              <span>Le détail fait la différence</span>
+            </div>
+          </div>
+        </section>
+
+        <div className="bandeau-zone" aria-label="Zone d’intervention">
+          <span>Basé à <strong>Tropicana, Yaoundé</strong></span>
+          <span className="bandeau-separateur" aria-hidden="true">✳</span>
+          <span>Intervention dans toute la ville</span>
+          <span className="bandeau-separateur" aria-hidden="true">✳</span>
+          <span>Déplacements hors de Yaoundé sur demande</span>
+        </div>
+
+        <section id="services" className="section-services">
+          <div className="section-entete">
+            <p className="surtitre">Un projet, plusieurs savoir-faire</p>
+            <h2>Nos services</h2>
+            <p>Des solutions adaptées à votre maison, votre commerce ou votre chantier.</p>
+          </div>
+          <div className="services">
+            {SERVICES.map((s, index) => (
+              <article className="carte-service" key={s.id}>
+                <span className="service-numero">0{index + 1}</span>
+                <div>
+                  <h3>{s.titre}</h3>
+                  <p>{s.texte}</p>
+                </div>
+                <BoutonWhatsApp
+                  className="btn btn-dore lien"
+                  message={`Bonjour Ismaël, je souhaite un devis : ${s.titre}.`}
+                >
+                  Demander un devis <span aria-hidden="true">↗</span>
+                </BoutonWhatsApp>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <Realisations />
+
+        <section id="contact" className="contact">
+          <div className="contact-contenu">
+            <p className="surtitre">À votre écoute</p>
+            <h2>Parlons de votre projet.</h2>
+            <p>Décrivez-nous votre besoin sur WhatsApp ou appelez-nous pour en discuter.</p>
+            <div className="actions">
+              {numero ? (
+                <>
+                  <BoutonWhatsApp className="btn btn-whatsapp whatsapp-pulse">Écrire sur WhatsApp <span aria-hidden="true">↗</span></BoutonWhatsApp>
+                  <a className="btn btn-clair btn-dore" href={`tel:+${numero}`}>Appeler</a>
+                </>
+              ) : (
+                <span className="attente">Numéro WhatsApp bientôt disponible</span>
+              )}
+              {CONTACT.facebook && (
+                <a className="btn btn-facebook" href={CONTACT.facebook} {...externe(CONTACT.facebook)}>
+                  Nous suivre sur Facebook
+                </a>
+              )}
+            </div>
+          </div>
+          <div className="contact-lieu">
+            <span className="lieu-icone" aria-hidden="true">⌖</span>
+            <div><strong>Tropicana, Yaoundé</strong><span>Nous intervenons dans toute la ville.</span></div>
+          </div>
+        </section>
+      </main>
+
+      <footer>
+        <a className="marque marque-pied" href="#accueil">
+          <img src={`${base}icon-192.png`} alt="" />
+          <span><strong>ISMAËL</strong><small>DÉCOR</small></span>
+        </a>
+        <p>© {new Date().getFullYear()} Ismaël Décor · Vitrerie, plâtrerie et décoration à Yaoundé</p>
+        <a href="#accueil" className="retour-haut">Retour en haut ↑</a>
+      </footer>
+    </>
+  )
+}

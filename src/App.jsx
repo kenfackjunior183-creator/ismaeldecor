@@ -12,9 +12,14 @@ const CLE_THEME = 'ismael-decor-theme'
 const externe = (url) =>
   url.startsWith('http') ? { target: '_blank', rel: 'noreferrer' } : {}
 
-function BoutonWhatsApp({ children, message = 'Bonjour Ismaël, je souhaite un devis.', className = 'btn' }) {
+function BoutonWhatsApp({
+  children,
+  message = 'Bonjour Ismaël, je souhaite un devis.',
+  className = 'btn',
+  ...attributs
+}) {
   const url = lienWhatsApp(message)
-  return <a className={className} href={url} {...externe(url)}>{children}</a>
+  return <a className={className} href={url} {...externe(url)} {...attributs}>{children}</a>
 }
 
 function Realisations() {
@@ -145,7 +150,13 @@ export default function App() {
       </header>
 
       <main>
-        <section id="accueil" className="accueil">
+        <section
+          id="accueil"
+          className="accueil"
+          style={PHOTO_ACCUEIL ? {
+            '--accueil-photo': `url("${encodeURI(`${base}${PHOTO_ACCUEIL}`)}")`,
+          } : undefined}
+        >
           <div className="accueil-contenu">
             <p className="surtitre"><span aria-hidden="true">●</span> Vitrerie · Plâtrerie · Décoration</p>
             <h1>Donnez vie à vos projets, jusque dans les détails.</h1>
@@ -159,24 +170,9 @@ export default function App() {
             </div>
             <p className="accueil-lieu"><span aria-hidden="true">⌖</span> Basé à Tropicana · Yaoundé et environs</p>
           </div>
-          <div className={`accueil-visuel${PHOTO_ACCUEIL ? ' avec-photo' : ''}`}>
-            {PHOTO_ACCUEIL ? (
-              <img
-                src={`${base}${PHOTO_ACCUEIL}`}
-                alt="Réalisation d’Ismaël Décor à Yaoundé"
-                fetchPriority="high"
-              />
-            ) : (
-              <div className="photo-a-ajouter">
-                <img src={`${base}logo.webp`} alt="" />
-                <span>Une réalisation à la une</span>
-                <small>Votre photo d’accueil pourra être ajoutée ici</small>
-              </div>
-            )}
-            <div className="visuel-legende">
-              <span className="visuel-point" aria-hidden="true" />
-              <span>Le détail fait la différence</span>
-            </div>
+          <div className="visuel-legende">
+            <span className="visuel-point" aria-hidden="true" />
+            <span>Le détail fait la différence</span>
           </div>
         </section>
 
@@ -242,6 +238,19 @@ export default function App() {
           </div>
         </section>
       </main>
+
+      {numero && (
+        <BoutonWhatsApp
+          className="btn btn-whatsapp whatsapp-flottant"
+          aria-label="Contacter Ismaël sur WhatsApp"
+        >
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            <path d="M20.5 11.5a8.5 8.5 0 0 1-12.6 7.4L3 20l1.2-4.6a8.5 8.5 0 1 1 16.3-3.9Z" />
+            <path d="M9 8.3c.2-.5.4-.5.7-.5h.5c.2 0 .4.1.5.4l.7 1.7c.1.2.1.4 0 .5l-.5.6c-.2.2-.2.3-.1.5.2.4.7 1.2 1.4 1.8.8.7 1.5 1 1.8 1.1.2.1.4 0 .5-.1l.7-.8c.2-.2.3-.2.6-.1l1.6.8c.2.1.4.2.4.4 0 .2-.1 1-.7 1.5-.5.5-1.2.7-1.8.6-.6-.1-1.4-.4-2.3-.8-1.2-.5-2.2-1.4-3-2.2-.7-.8-1.4-1.8-1.6-2.5-.3-.8-.2-1.5.1-2Z" />
+          </svg>
+          WhatsApp
+        </BoutonWhatsApp>
+      )}
 
       <footer>
         <a className="marque marque-pied" href="#accueil">

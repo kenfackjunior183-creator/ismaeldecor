@@ -105,6 +105,9 @@ export default function App() {
     if (enregistre === 'clair' || enregistre === 'sombre') return enregistre
     return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'sombre' : 'clair'
   })
+  const [promptInstallation, setPromptInstallation] = useState(null)
+  const [applicationInstallee, setApplicationInstallee] = useState(false)
+  const [aideInstallationVisible, setAideInstallationVisible] = useState(false)
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme
@@ -114,6 +117,39 @@ export default function App() {
       theme === 'sombre' ? '#17211d' : '#1c3932',
     )
   }, [theme])
+
+  useEffect(() => {
+    const enregistrerPrompt = (event) => {
+      event.preventDefault()
+      setPromptInstallation(event)
+    }
+    const installationTerminee = () => {
+      setPromptInstallation(null)
+      setApplicationInstallee(true)
+    }
+
+    setApplicationInstallee(
+      window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true,
+    )
+    window.addEventListener('beforeinstallprompt', enregistrerPrompt)
+    window.addEventListener('appinstalled', installationTerminee)
+    return () => {
+      window.removeEventListener('beforeinstallprompt', enregistrerPrompt)
+      window.removeEventListener('appinstalled', installationTerminee)
+    }
+  }, [])
+
+  const installerApplication = async () => {
+    if (!promptInstallation) {
+      setAideInstallationVisible((visible) => !visible)
+      return
+    }
+
+    await promptInstallation.prompt()
+    const { outcome } = await promptInstallation.userChoice
+    setPromptInstallation(null)
+    if (outcome === 'accepted') setApplicationInstallee(true)
+  }
 
   return (
     <>
@@ -167,7 +203,21 @@ export default function App() {
             <div className="actions">
               <BoutonWhatsApp className="btn btn-dore">Parler de mon projet <span aria-hidden="true">↗</span></BoutonWhatsApp>
               <a className="btn btn-clair" href="#realisations">Voir les réalisations</a>
+              {!applicationInstallee && (
+                <button className="btn btn-clair btn-installer" type="button" onClick={installerApplication}>
+                  Télécharger l’application <span aria-hidden="true">↓</span>
+                </button>
+              )}
             </div>
+            {applicationInstallee ? (
+              <p className="installation-info" role="status">L’application est installée sur cet appareil.</p>
+            ) : aideInstallationVisible && (
+              <p className="installation-info" role="status">
+                Pour installer l’application, ouvre le menu du navigateur et choisis « Installer l’application »
+                ou « Ajouter à l’écran d’accueil ». Sur iPhone ou iPad, utilise « Partager », puis
+                « Sur l’écran d’accueil ».
+              </p>
+            )}
             <p className="accueil-lieu"><span aria-hidden="true">⌖</span> Basé à Tropicana · Yaoundé et environs</p>
           </div>
           <div className="visuel-legende">
